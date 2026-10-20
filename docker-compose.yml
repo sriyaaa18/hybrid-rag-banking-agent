@@ -1,0 +1,4 @@
+# LESSON 4 - Run Postgres (and later the whole app) in Docker
+# Purpose: Starts a PostgreSQL 16 container and loads db/schema.sql automatically on first start.
+# You will learn: Docker, containers, volumes, ports, healthchecks
+# TODO: fill this in during Lesson 4.
