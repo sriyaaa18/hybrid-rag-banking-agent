@@ -2,3 +2,31 @@
 # Purpose: Lists every Python library the project needs, so `pip install -r requirements.txt` sets up any machine.
 # You will learn: pip, version pinning
 # TODO: fill this in during Lesson 0.
+#---Web API ---
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+pydantic-settings==2.*
+
+#---Database(PostgreSQL)---
+psycopg[binary,pool]==3.2.*
+
+#---RAG: searching the policy documents---
+chromadb==0.5.*
+posthog<6
+rank-bm25==0.2.2
+sentence-transformers==3.*
+
+#---LLM (Groq speaks the OpenAI API)
+openai==1.*
+
+#---Agents---
+langgraph==1.2.*
+langgraph-checkpoint-postgres==3.*
+langchain-core>=0.3
+
+#---Fake Data---
+faker==30.*
+
+#---Testing and tools ---
+httpx
+pytest
