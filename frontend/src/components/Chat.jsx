@@ -17,7 +17,9 @@ export default function Chat({ customerId, chat, setChat, resolved, onNewChat, g
   const [busy, setBusy] = useState(false);
   const endRef = useRef(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [chat.messages, busy]);
+       useEffect(() => {
+       endRef.current?.scrollIntoView({ behavior: "smooth" });
+     }, [chat.messages, busy]);
 
   async function send(text) {
     const message = text.trim();
