@@ -18,7 +18,7 @@ CITY_COORDS = {
 }
 
 # How many points each rule adds to the fraud score
-WEIGHTS = {"velocity": 40, "amount_anomaly": 30, "impossible_travel": 40, "test_then_large": 35}
+WEIGHTS = {"velocity": 40, "amount_anomaly": 35, "impossible_travel": 40, "test_then_large": 35}
 def _ts(v) -> datetime:
     """Return v as a datetime, whether it arrived as a datetime or as text."""
     return v if isinstance(v, datetime) else datetime.fromisoformat(v)

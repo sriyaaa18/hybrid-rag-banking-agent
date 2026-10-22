@@ -66,3 +66,7 @@ def test_assess_levels():
 def test_score_is_capped_at_100():
     burst = [tx(i, 5, i) for i in range(6)] + [tx(9, 48000, 30, "Dubai")]
     assert assess(burst)["score"] <= 100
+def test_any_single_signal_is_at_least_medium():
+    history = [tx(i, 800, 3600 * i) for i in range(8)]
+    result = assess(history + [tx(99, 95000, 3600 * 9)])
+    assert result["signals"] and result["level"] != "low"

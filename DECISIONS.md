@@ -7,3 +7,5 @@
 | 2026-10-21 | Regex + Luhn PII masking before LLM and logs; stable tokens | Presidio/NER; no masking | Fast, deterministic, testable; Presidio is a later upgrade for names/addresses |
 | 2026-10-22 | Tiered approval policy as a pure function: auto / approval / deny, default deny | Rules in the LLM prompt; approve everything | Can't be talked around; fail-safe asymmetry (block auto, unblock needs human); fully unit-tested |
 | 2026-10-22 | Postgres 16 in Docker; integrity via FK/CHECK; NUMERIC money; cards store last4 only; UUID approval IDs | SQLite; floats; full card numbers; serial IDs | DB is the last line of defence; exact money; data minimisation; unguessable IDs |
+| 2026-10-22 | Pooled psycopg helper; every query parameterised (%s); seed in one transaction, fixed random seeds | f-string SQL; new connection per query | Prevents SQL injection; reuses connections; all-or-nothing, reproducible seed data |
+| 2026-10-22 | FAILURE: amount_anomaly weight 30 < medium threshold 35, so C1004 (Rs 95,000 anomaly) scored "low" | Lower the threshold; leave it | Found by running rules on seeded data, not by unit tests; raised weight to 35 + regression test |
