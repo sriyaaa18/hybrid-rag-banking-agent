@@ -21,6 +21,12 @@ def get_pool() -> ConnectionPool:
         _pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, open=True)
     return _pool
 
+def close_pool() -> None:
+    """Close all connections (on server shutdown). The next get_pool() call starts fresh."""
+    global _pool
+    if _pool is not None:
+        _pool.close()
+        _pool = None
 
 def fetch_all(sql: str, params: tuple = ()) -> list[dict]:
     """Run a SELECT and return every row as a dict."""
