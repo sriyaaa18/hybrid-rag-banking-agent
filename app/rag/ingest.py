@@ -9,6 +9,7 @@ TODO: fill this in during Lesson 9.
 """Build the search indexes from data/documents. Run with:  python -m app.rag.ingest"""
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from chromadb.config import Settings as ChromaSettings
 
 from app.config import settings
 from app.rag.chunker import chunk_markdown
+
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")  # silence a harmless fork warning
 
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 COLLECTION = "policy_chunks"
