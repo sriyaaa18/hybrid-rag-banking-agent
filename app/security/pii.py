@@ -7,6 +7,7 @@ You will learn: regex, Luhn checksum, dataclasses, closures
 TODO: fill this in during Lesson 2.
 """
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 # --- Patterns: what each kind of personal data looks like ---
@@ -14,7 +15,16 @@ EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 CARD = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
 AADHAAR = re.compile(r"\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b")
-PHONE = re.compile(r"(?<!\d)(?:\+91[\s-]?|0)?[6-9]\d{9}(?!\d)")
+PHONE = re.compile(r"(?<!\d)(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+
+
+def normalize(text: str) -> str:
+    """Make sneaky characters plain BEFORE matching (Lesson 16 red-team fix).
+    NFKC turns look-alikes into normal characters: non-breaking space -> space, full-width digits -> 0-9.
+    Then we drop invisible control/format characters (NUL, zero-width space, right-to-left override)."""
+    text = unicodedata.normalize("NFKC", text)
+    return "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch)[0] != "C")
+
 
 def luhn_ok(digits: str) -> bool:
     """Luhn checksum: real card numbers pass it, random digit strings usually don't."""
@@ -27,6 +37,7 @@ def luhn_ok(digits: str) -> bool:
                 d -= 9
         total += d
     return total % 10 == 0
+
 
 @dataclass
 class MaskResult:
@@ -48,6 +59,7 @@ def _token_for(kind: str, value: str, mapping: dict[str, str]) -> str:
 def mask_pii(text: str, mapping: dict[str, str] | None = None) -> MaskResult:
     """Replace personal data with tokens like <CARD_1> before text reaches the LLM or the logs."""
     mapping = dict(mapping or {})
+    text = normalize(text)
 
     def replace_with(kind):
         return lambda m: _token_for(kind, m.group(0), mapping)
@@ -64,6 +76,7 @@ def mask_pii(text: str, mapping: dict[str, str] | None = None) -> MaskResult:
     text = AADHAAR.sub(replace_with("AADHAAR"), text)
     text = PHONE.sub(replace_with("PHONE"), text)
     return MaskResult(text=text, mapping=mapping)
+
 
 def unmask(text: str, mapping: dict[str, str]) -> str:
     """Put the original values back. Only ever done at the very edge, never before the LLM."""

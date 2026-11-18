@@ -15,6 +15,7 @@ from app.db import close_pool, fetch_one, get_pool
 from app.fraud.rules import assess
 from app.security.audit import log_event, recent_events
 from app.security.auth import current_customer, current_staff
+from app.security.pii import mask_pii
 from app.tools import accounts as tools
 from app.tools.actions import list_approvals
 
@@ -105,7 +106,8 @@ def decide_approval(approval_id: str, body: DecisionRequest, request: Request,
         raise HTTPException(status_code=404, detail="approval not found")
     if existing["status"] != "pending":
         raise HTTPException(status_code=409, detail=f"already {existing['status']}")
-    reply = resume_turn(request.app.state.agent, approval_id, body.approved, staff, body.note)
+    note = mask_pii(body.note).text                     # the note is stored and shown to the customer
+    reply = resume_turn(request.app.state.agent, approval_id, body.approved, staff, note)
     if reply is None:                                   # someone else decided a moment ago
         raise HTTPException(status_code=409, detail="already decided")
     return {"status": "approved" if body.approved else "rejected", "answer": reply["answer"]}

@@ -15,7 +15,7 @@ from app.security.pii import mask_pii
 def log_event(actor: str, event: str, details: dict,
               session_id: str | None = None, customer_id: str | None = None) -> None:
     """Append one row to audit_log. Details are PII-masked BEFORE they are stored."""
-    safe_text = mask_pii(json.dumps(details, default=str)).text
+    safe_text = mask_pii(json.dumps(details, default=str, ensure_ascii=False)).text
     execute(
         """INSERT INTO audit_log (session_id, customer_id, actor, event, details)
            VALUES (%s, %s, %s, %s, %s)""",
