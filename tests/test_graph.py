@@ -107,6 +107,15 @@ def test_rejected_refund_changes_nothing(agent):
     assert "declined" in done["answer"] and "no proof" in done["answer"]
     assert float(fetch_one("SELECT balance FROM accounts WHERE account_id = 'A2005'")["balance"]) == before
 
+def test_approval_still_works_if_the_customer_kept_chatting(agent):
+    """Regression test: found in the browser. A second message used to abandon the paused refund."""
+    before = float(fetch_one("SELECT balance FROM accounts WHERE account_id = 'A2005'")["balance"])
+    r = chat(agent, "C1005", "refund my Rs 4,500 undelivered order")
+    chat(agent, "C1005", "what's my balance?")                       # same session, while waiting
+    done = graph.resume_turn(agent, r["approval"]["approval_id"], True, "manager1")
+    assert "approved and completed" in done["answer"]
+    assert float(fetch_one("SELECT balance FROM accounts WHERE account_id = 'A2005'")["balance"]) == before + 4500
+    assert fetch_one("SELECT status FROM disputes WHERE dispute_id = 'D5001'")["status"] == "resolved"
 
 def test_unblock_needs_approval(agent):
     chat(agent, "C1010", "block my card")

@@ -1,11 +1,3 @@
-"""
-LESSON 14 - The multi-agent brain (LangGraph)
-
-Purpose: Supervisor routes each message to policy / accounts / fraud / action workers; risky actions pause at an approval node (interrupt) and resume after a human decides. State saved in Postgres.
-You will learn: LangGraph state, nodes, edges, interrupt(), Command(resume), PostgresSaver, tool allowlists
-
-TODO: fill this in during Lesson 14.
-"""
 """The multi-agent brain, built with LangGraph.
 
     guard ──(blocked)──────────────────────────────────────────────┐
@@ -73,6 +65,8 @@ class AgentState(TypedDict, total=False):
     approval: dict | None
     status: str               # "done" | "awaiting_approval"
     blocked: bool
+
+
 # ---------- nodes ----------
 
 def guard(state: AgentState) -> dict:
@@ -123,6 +117,8 @@ def supervisor(state: AgentState) -> dict:
     plan = parse_plan(raw)
     log_event("supervisor", "routed", plan, state["session_id"], state["customer_id"])
     return {"route": plan["route"], "plan": plan, "trace": state["trace"] + ["supervisor"]}
+
+
 def policy_worker(state: AgentState) -> dict:
     result = answer_question(state["message"], search_query=state["plan"].get("search_query"))
     return {"answer": result["answer"], "trace": state["trace"] + ["policy"],
@@ -151,6 +147,8 @@ def fraud_worker(state: AgentState) -> dict:
         answer = "Fraud check: low risk. I found no suspicious patterns in the last 30 days."
     return {"answer": answer, "fraud": {"score": result["score"], "level": result["level"]},
             "trace": state["trace"] + ["fraud"]}
+
+
 def resolve_params(customer_id: str, plan: dict) -> tuple[dict | None, str | None]:
     """Turn the plan into concrete ids FROM THE DATABASE. Returns (params, question_for_customer)."""
     action = plan["action"]
@@ -194,18 +192,23 @@ def action_worker(state: AgentState) -> dict:
     return {"answer": f"I can't do that: {result['reason']}.", "trace": trace}
 
 
+def carry_out_decision(approval_id: str, decision: dict) -> str:
+    """Act on a human's decision and return the message for the customer. Used by BOTH resume paths."""
+    row = fetch_one("SELECT * FROM approvals WHERE approval_id = %s", (approval_id,))
+    label = row["action"].replace("_", " ")
+    if not decision.get("approved"):
+        note = f" Note from our team: {decision['note']}" if decision.get("note") else ""
+        return f"Your {label} request was reviewed and declined.{note}"
+    result = execute_approved(row, decision.get("staff_id", "staff"))
+    if result["status"] == "done":
+        return f"Your {label} request was approved and completed."
+    return f"Your {label} request was approved but could not be completed: {result['reason']}."
+
+
 def approval(state: AgentState) -> dict:
     """PAUSE here until a human decides. Everything above interrupt() re-runs on resume, so keep it tiny."""
     decision = interrupt(state["approval"])
-    label = state["approval"]["action"].replace("_", " ")
-    if not decision.get("approved"):
-        note = f" Note from our team: {decision['note']}" if decision.get("note") else ""
-        return {"answer": f"Your {label} request was reviewed and declined.{note}",
-                "status": "done", "trace": state["trace"] + ["approval"]}
-    row = fetch_one("SELECT * FROM approvals WHERE approval_id = %s", (state["approval"]["approval_id"],))
-    result = execute_approved(row, decision.get("staff_id", "staff"))
-    answer = (f"Your {label} request was approved and completed." if result["status"] == "done"
-              else f"Your {label} request was approved but could not be completed: {result['reason']}.")
+    answer = carry_out_decision(state["approval"]["approval_id"], decision)
     return {"answer": answer, "status": "done", "trace": state["trace"] + ["approval"]}
 
 
@@ -219,6 +222,8 @@ def finish(state: AgentState) -> dict:
     log_event("supervisor", "answered", {"route": state.get("route"), "trace": state.get("trace")},
               state["session_id"], state["customer_id"])
     return {"answer": safe}
+
+
 # ---------- wiring ----------
 
 def after_guard(state: AgentState) -> str:
@@ -288,7 +293,19 @@ def resume_turn(agent, approval_id: str, approved: bool, staff_id: str, note: st
         return None
     decision = {"approved": approved, "staff_id": staff_id, "note": note}
     config = thread_config(decided["customer_id"], decided["thread_id"])   # from the DB, not the request
-    return _response(agent.invoke(Command(resume=decision), config))
+
+    # Is this conversation STILL paused at THIS approval? If the customer kept chatting while
+    # waiting, a newer run replaced the paused one, and resuming would silently do nothing.
+    still_waiting = any(isinstance(i.value, dict) and i.value.get("approval_id") == str(approval_id)
+                        for i in agent.get_state(config).interrupts)
+    if still_waiting:
+        return _response(agent.invoke(Command(resume=decision), config))
+
+    answer = mask_pii(carry_out_decision(str(approval_id), decision)).text
+    log_event("supervisor", "answered", {"route": "approval", "resumed": False},
+              decided["thread_id"], decided["customer_id"])
+    return {"masked_input": "", "answer": answer, "citations": [], "route": ["approval"], "fraud": None,
+            "status": "done", "approval": None, "blocked": False}
 
 
 # ---------- a real agent whose paused conversations are saved in Postgres ----------
