@@ -71,10 +71,15 @@ def refuse(reason: str) -> dict:
     return {"answer": REFUSAL, "citations": [], "refused": True, "reason": reason}
 
 
-def answer_question(question: str) -> dict:
-    """The full RAG flow. Every exit path is either a cited answer or a refusal."""
+def answer_question(question: str, search_query: str | None = None) -> dict:
+    """The full RAG flow. Every exit path is either a cited answer or a refusal.
+
+    search_query: optional formal rewrite of the question used ONLY for retrieval
+    (e.g. "my card got nicked" -> "lost or stolen card"). The answer still uses the original question.
+    """
     masked = mask_pii(question).text                      # 1. PII never reaches the LLM
-    passages = hybrid_retrieve(masked)                    # 2. retrieve (Lesson 10)
+    query = mask_pii(search_query).text if search_query else masked
+    passages = hybrid_retrieve(query)                     # 2. retrieve (Lesson 10)
     if not passages:
         return refuse("no_relevant_passages")             #    deterministic refusal
 
