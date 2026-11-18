@@ -1,7 +1,6 @@
 -- LESSON 4 - Database tables
 -- Purpose: Creates the 7 tables: customers, accounts, cards, transactions, disputes, approvals, audit_log.
 -- You will learn: SQL CREATE TABLE, primary/foreign keys, CHECK constraints, indexes, JSONB
--- TODO: fill this in during Lesson 4.
 -- SYNTHETIC DATA ONLY. Never load real customer data into this project.
 
 -- 1. Customers: who the people are

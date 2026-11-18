@@ -1,7 +1,6 @@
 # LESSON 0 - Project dependencies
 # Purpose: Lists every Python library the project needs, so `pip install -r requirements.txt` sets up any machine.
 # You will learn: pip, version pinning
-# TODO: fill this in during Lesson 0.
 #---Web API ---
 fastapi==0.115.*
 uvicorn[standard]==0.32.*
