@@ -1,0 +1,11 @@
+# Never copy these into the image
+.env
+.venv/
+.git/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/chroma/
+frontend/
+models/

@@ -1,7 +1,7 @@
 # LESSON 4 - Run Postgres (and later the whole app) in Docker
 # Purpose: Starts a PostgreSQL 16 container and loads db/schema.sql automatically on first start.
-# You will learn: Docker, containers, volumes, ports, healthchecks
-# TODO: fill this in during Lesson 4.
+# Lesson 17 adds the `api` service: the backend itself, built from the Dockerfile.
+
 services:
   postgres:
     image: postgres:16
@@ -19,6 +19,18 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: .
+    env_file: .env                      # LLM_API_KEY etc. are passed in at runtime, never baked into the image
+    environment:
+      DATABASE_URL: postgresql://bank:bank@postgres:5432/bank_support   # "postgres" = the service name above
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy      # wait until the database accepts connections
+    restart: unless-stopped
 
 volumes:
   pg_data:

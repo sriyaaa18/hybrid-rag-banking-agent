@@ -32,3 +32,8 @@
 | mask_pii normalizes first (Unicode NFKC + drop control/format chars); phone regex accepts 98765 43210; audit json.dumps uses ensure_ascii=False; staff notes masked | Red team found 7 holes: cards with non-breaking/zero-width spaces and spaced phones reached the LLM and audit log; NUL bytes caused 500s | Lesson 16 |
 | Money in tests compared as Decimal, never float | Found a flaky test on Mac: 127262.27 + 4500 != 131762.27 in floating point | Lesson 16 |
 | Known limits: header-based demo auth, regex-only PII (no names/addresses), no rate limiting | Documented honestly; production would use JWT roles + two-person approval, Presidio NER, per-customer rate limits | Lesson 16 |
+| Makefile rules written as "name: ; command" (no TAB characters) | Copy-paste can't break them; `make` alone prints a command menu | Lesson 17 |
+| Docker image: python:3.12-slim, CPU-only torch, models + search index baked in at build time, HF_HUB_OFFLINE at runtime, non-root user | Reproducible and fast to start; no GBs of unused CUDA; no runtime downloads; least privilege. First build 350 s on Mac | Lesson 17 |
+| Secrets never in the image: .dockerignore excludes .env; compose passes env_file at runtime | A leaked image must not leak the API key | Lesson 17 |
+| Compose overrides DATABASE_URL host to the service name `postgres`; api waits for postgres healthcheck | localhost inside a container is the container itself; avoids start-up race | Lesson 17 |
+| README leads with the design rule, real measured results, bugs found, and known limitations | A reader should understand and trust the project in 2 minutes | Lesson 17 |
